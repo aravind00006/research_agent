@@ -15,7 +15,7 @@ def run_pipeline(topic: str) -> str:
     insights = analyst_agent(raw_data)
 
     # Step 3 — Write
-    report = writer_agent(insights, topic)
+    report = writer_agent(topic, insights)
 
     print(f"\n{'='*50}")
     print("Pipeline Complete!")

@@ -1,6 +1,6 @@
 from config import client, MODEL
 
-def writer_agent(insights: str, topic: str) -> str:
+def writer_agent(topic: str, insights: str) -> str:
     """
     Takes key insights + original topic.
     Returns a well-written final report as a string.
