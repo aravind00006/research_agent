@@ -1,4 +1,3 @@
-
 # Multi-Agent Research & Report Generation System
 
 A production-style AI pipeline where three specialized agents collaborate 
@@ -113,7 +112,7 @@ LANGCHAIN_PROJECT=research-agent-v2
   
 python main.py
  
- 
+
 
 ## How It Works — LangGraph State Machine
 
