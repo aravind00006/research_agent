@@ -1,40 +1,48 @@
-from config import client, MODEL
+import logging
+from langchain_openai import ChatOpenAI
+from langchain_core.messages import SystemMessage, HumanMessage
+from config import OPENAI_API_KEY
+from state import ResearchState
 
-def writer_agent(topic: str, insights: str) -> str:
+logger = logging.getLogger(__name__)
+
+
+def writer_node(state: ResearchState) -> dict:
     """
-    Takes key insights + original topic.
-    Returns a well-written final report as a string.
+    LangGraph node — Writer Agent.
     """
-    print(f"\n[Writer] Writing final report...")
+    logger.info("Writer agent started")
 
-    response = client.chat.completions.create(
-        model=MODEL,
-        messages=[
-            {
-                "role": "system",
-                "content": (
-                    "You are a professional report writer. "
-                    "Transform analytical insights into a well-structured, "
-                    "readable report. Format: "
-                    "# [Report Title]\n"
-                    "## Executive Summary\n"
-                    "## Key Findings\n"
-                    "## Detailed Analysis\n"
-                    "## Conclusion\n"
-                    "Write clearly and professionally."
-                )
-            },
-            {
-                "role": "user",
-                "content": (
-                    f"Topic: {topic}\n\n"
-                    f"Insights:\n{insights}"
-                )
-            }
-        ],
-        temperature=0.6   # higher = more natural writing style
-    )
+    try:
+        topic = state["topic"]
+        insights = state["insights"]
+        logger.info(f"Writing report for topic: {topic} ({len(insights)} chars of insights)")
 
-    result = response.choices[0].message.content
-    print(f"[Writer] Done. Report ready.")
-    return result
+        llm = ChatOpenAI(
+            model="gpt-4o-mini",
+            temperature=0.6,
+            api_key=OPENAI_API_KEY
+        )
+
+        messages = [
+            SystemMessage(content=(
+                "You are an expert report writer. "
+                "Given a research topic and key insights, write a well-structured, "
+                "professional research report with clear sections and conclusions."
+            )),
+            HumanMessage(content=(
+                f"Topic: {topic}\n\n"
+                f"Key Insights:\n{insights}\n\n"
+                "Write a professional research report based on the above."
+            ))
+        ]
+
+        response = llm.invoke(messages)
+        report = response.content
+
+        logger.info(f"Writer done. ({len(report)} chars generated)")
+        return {"report": report}
+
+    except Exception as e:
+        logger.error(f"Writer agent failed: {e}")
+        return {"report": ""}
