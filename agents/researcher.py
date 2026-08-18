@@ -1,32 +1,30 @@
-from config import client, MODEL
+import logging
+from tavily import TavilyClient
+from config import TAVILY_API_KEY
+from state import ResearchState
 
-def researcher_agent(topic: str) -> str:
+logger = logging.getLogger(__name__)
+
+
+def researcher_node(state: ResearchState) -> dict:
     """
-    Takes a topic string.
-    Returns raw researched information as a string.
+    LangGraph node — Researcher Agent.
     """
-    print(f"\n[Researcher] Researching: {topic}")
+    logger.info("Researcher agent started")
 
-    response = client.chat.completions.create(
-        model=MODEL,
-        messages=[
-            {
-                "role": "system",
-                "content": (
-                    "You are an expert research agent. "
-                    "When given a topic, collect comprehensive factual information. "
-                    "Include: key facts, recent developments, important statistics, "
-                    "and multiple perspectives. Be thorough and factual."
-                )
-            },
-            {
-                "role": "user",
-                "content": f"Research the following topic thoroughly: {topic}"
-            }
-        ],
-        temperature=0.3   # lower = more factual, less creative
-    )
+    try:
+        topic = state["topic"]
+        logger.info(f"Searching web for: {topic}")
 
-    result = response.choices[0].message.content
-    print(f"[Researcher] Done. ({len(result)} chars collected)")
-    return result
+        client = TavilyClient(api_key=TAVILY_API_KEY)
+        response = client.search(topic, max_results=5)
+
+        results = response["results"]
+        raw_data = "\n\n".join([r["content"] for r in results])
+
+        logger.info(f"Researcher done. ({len(raw_data)} chars collected)")
+        return {"raw_data": raw_data}
+
+    except Exception as e:
+        logger.error(f"Researcher agent failed: {e}")
+        return {"raw_data": ""}
