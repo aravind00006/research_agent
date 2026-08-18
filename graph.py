@@ -23,4 +23,4 @@ graph.add_edge("writer",     END)
 
 # 4. Compile
 app = graph.compile()
-logger.info("LangGraph pipeline compiled — researcher → analyst → writer")
+logger.info("LangGraph pipeline compiled: researcher → analyst → writer")
