@@ -1,36 +1,43 @@
-from config import client, MODEL
+import logging
+from state import ResearchState
+from config import OPENAI_API_KEY
+from langchain_openai import ChatOpenAI
+from langchain_core.messages import SystemMessage, HumanMessage
 
-def analyst_agent(raw_data: str) -> str:
+logger = logging.getLogger(__name__)
+
+def analyst_node(state: ResearchState) -> dict:
     """
-    Takes raw research data.
-    Returns structured key insights as a string.
+    LangGraph node — Analyst Agent.
+    
     """
-    print(f"\n[Analyst] Analysing data...")
+    logger.info("Analyst agent started")
 
-    response = client.chat.completions.create(
-        model=MODEL,
-        messages=[
-            {
-                "role": "system",
-                "content": (
-                    "You are a senior analyst agent. "
-                    "You receive raw research data and extract the most important insights. "
-                    "Structure your output as: "
-                    "1. Key Findings (3-5 bullet points) "
-                    "2. Important Statistics "
-                    "3. Main Trends "
-                    "4. Potential Implications "
-                    "Be concise and analytical."
-                )
-            },
-            {
-                "role": "user",
-                "content": f"Analyse this research and extract key insights:\n\n{raw_data}"
-            }
-        ],
-        temperature=0.2   # very factual — analyst must not hallucinate
-    )
+    try:
+        raw_data = state["raw_data"]
+        logger.info(f"Analysing raw data ({len(raw_data)} chars)")
 
-    result = response.choices[0].message.content
-    print(f"[Analyst] Done. Insights extracted.")
-    return result
+        llm = ChatOpenAI(
+            model="gpt-4o-mini",
+            temperature=0.3,
+            api_key=OPENAI_API_KEY
+        )
+
+        messages = [
+            SystemMessage(content=(
+                "You are an expert research analyst. "
+                "Given raw research data, extract the most important insights. "
+                "Structure them as clear, numbered key points."
+            )),
+            HumanMessage(content=f"Extract key insights from this data:\n\n{raw_data}")
+        ]
+
+        response = llm.invoke(messages)
+        insights = response.content
+
+        logger.info(f"Analyst done. ({len(insights)} chars extracted)")
+        return {"insights": insights}
+
+    except Exception as e:
+        logger.error(f"Analyst agent failed: {e}")
+        return {"insights": ""}
